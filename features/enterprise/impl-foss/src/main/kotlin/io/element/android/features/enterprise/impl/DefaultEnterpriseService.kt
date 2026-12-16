@@ -36,9 +36,10 @@ class DefaultEnterpriseService(
 ) : EnterpriseService {
     override suspend fun isEnterpriseUser(sessionId: SessionId) = false
     override suspend fun tweakMasUrl(url: String, httpClient: HttpClient) = url
-    override fun accountProviderAllowList(): List<AccountProvider> = emptyList()
-    override fun canConnectToAnyAccountProvider(): Boolean = true
-    override suspend fun isAllowedToConnectToAccountProvider(accountProvider: AccountProvider) = true
+    override fun accountProviderAllowList(): List<AccountProvider> = listOf(CustomBuildConfig.accountProvider)
+    override fun canConnectToAnyAccountProvider(): Boolean = false
+    override suspend fun isAllowedToConnectToAccountProvider(accountProvider: AccountProvider) =
+        accountProviderAllowList().any { it.matches(accountProvider) }
     override suspend fun isElementProEnforced(serverName: String): Boolean = withContext(dispatchers.io) {
         val client = httpClientFactory.create(homeserverUrl = serverName, serverName = serverName)
         val baseUrl = serverName.ensureProtocol().removeSuffix("/")
@@ -57,11 +58,11 @@ class DefaultEnterpriseService(
     override suspend fun overrideBrandColor(sessionId: SessionId?, brandColor: String?) = Unit
 
     override fun brandColorsFlow(sessionId: SessionId?): Flow<Color?> {
-        return flowOf(null)
+        return flowOf(CustomBuildConfig.brandColor)
     }
 
     override fun semanticColorsFlow(sessionId: SessionId?): Flow<SemanticColorsLightDark> {
-        return flowOf(SemanticColorsLightDark.default)
+        return flowOf(CustomBuildConfig.semanticColors)
     }
 
     override fun firebasePushGateway(): String? = null
