@@ -10,10 +10,10 @@ package io.element.android.features.enterprise.impl
 
 import app.cash.turbine.test
 import com.google.common.truth.Truth.assertThat
-import io.element.android.compound.colors.SemanticColorsLightDark
 import io.element.android.features.enterprise.api.BugReportUrl
 import io.element.android.libraries.androidutils.json.JsonProvider
 import io.element.android.libraries.core.uri.ensureProtocol
+import io.element.android.libraries.matrix.api.accountprovider.AccountProvider
 import io.element.android.libraries.matrix.api.network.HttpClient
 import io.element.android.libraries.matrix.test.A_HOMESERVER_URL
 import io.element.android.libraries.matrix.test.A_SESSION_ID
@@ -32,19 +32,28 @@ class DefaultEnterpriseServiceTest {
     @Test
     fun accountProviderAllowList() = runTest {
         val defaultEnterpriseService = createDefaultEnterpriseService()
-        assertThat(defaultEnterpriseService.accountProviderAllowList()).isEmpty()
+        assertThat(defaultEnterpriseService.accountProviderAllowList()).containsExactly(CustomBuildConfig.accountProvider)
     }
 
     @Test
-    fun `canConnectToAnyAccountProvider is always true`() = runTest {
+    fun `canConnectToAnyAccountProvider is always false`() = runTest {
         val defaultEnterpriseService = createDefaultEnterpriseService()
-        assertThat(defaultEnterpriseService.canConnectToAnyAccountProvider()).isTrue()
+        assertThat(defaultEnterpriseService.canConnectToAnyAccountProvider()).isFalse()
     }
 
     @Test
-    fun `isAllowedToConnectToAccountProvider is true for all account providers`() = runTest {
+    fun `isAllowedToConnectToAccountProvider is false for other account providers`() = runTest {
         val defaultEnterpriseService = createDefaultEnterpriseService()
-        assertThat(defaultEnterpriseService.isAllowedToConnectToAccountProvider(anAccountProviderGeneric())).isTrue()
+        assertThat(defaultEnterpriseService.isAllowedToConnectToAccountProvider(anAccountProviderGeneric())).isFalse()
+    }
+
+    @Test
+    fun `isAllowedToConnectToAccountProvider is true for the configured homeserver`() = runTest {
+        val defaultEnterpriseService = createDefaultEnterpriseService()
+        assertThat(defaultEnterpriseService.isAllowedToConnectToAccountProvider(CustomBuildConfig.accountProvider)).isTrue()
+        assertThat(
+            defaultEnterpriseService.isAllowedToConnectToAccountProvider(AccountProvider.Generic("https://matrix.messenger.bycs.de/"))
+        ).isTrue()
     }
 
     @Test
@@ -54,31 +63,31 @@ class DefaultEnterpriseServiceTest {
     }
 
     @Test
-    fun `semanticColorsFlow always emits the same value`() = runTest {
+    fun `semanticColorsFlow always emits the custom colors`() = runTest {
         val defaultEnterpriseService = createDefaultEnterpriseService()
         defaultEnterpriseService.semanticColorsFlow(null).test {
             val initialState = awaitItem()
-            assertThat(initialState).isEqualTo(SemanticColorsLightDark.default)
+            assertThat(initialState).isEqualTo(CustomBuildConfig.semanticColors)
             awaitComplete()
         }
     }
 
     @Test
-    fun `brandColorsFlow always emits null`() = runTest {
+    fun `brandColorsFlow always emits the brand color`() = runTest {
         val defaultEnterpriseService = createDefaultEnterpriseService()
         defaultEnterpriseService.brandColorsFlow(null).test {
             val initialState = awaitItem()
-            assertThat(initialState).isNull()
+            assertThat(initialState).isEqualTo(CustomBuildConfig.brandColor)
             awaitComplete()
         }
     }
 
     @Test
-    fun `semanticColorsFlow always emits the same value for a session`() = runTest {
+    fun `semanticColorsFlow always emits the custom colors for a session`() = runTest {
         val defaultEnterpriseService = createDefaultEnterpriseService()
         defaultEnterpriseService.semanticColorsFlow(A_SESSION_ID).test {
             val initialState = awaitItem()
-            assertThat(initialState).isEqualTo(SemanticColorsLightDark.default)
+            assertThat(initialState).isEqualTo(CustomBuildConfig.semanticColors)
             awaitComplete()
         }
     }

@@ -1,0 +1,48 @@
+name: Custom APK Build
+
+# Builds the APK of the custom build (fixed homeserver, custom colours and icon).
+# The APK can be downloaded from the "Artifacts" section of the workflow run.
+
+on:
+  workflow_dispatch:
+  pull_request:
+  push:
+    branches: [ develop, main, 'claude/**' ]
+
+permissions:
+  contents: read
+
+env:
+  GRADLE_OPTS: -Dorg.gradle.jvmargs=-Xmx8g -XX:MaxMetaspaceSize=512m -Dfile.encoding=UTF-8 -XX:+HeapDumpOnOutOfMemoryError -XX:+UseG1GC -Dkotlin.daemon.jvm.options=-Xmx4g
+  CI_GRADLE_ARG_PROPERTIES: --stacktrace
+
+concurrency:
+  group: custom-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: Build custom APK
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.ref }}
+          persist-credentials: false
+      - name: Setup build environment
+        uses: ./.github/actions/setup-build
+        with:
+          free-disk-space: 'true'
+          gradle-cache-read-only: 'false'
+      # The F-Droid flavor uses UnifiedPush instead of Firebase. Firebase push cannot work with a custom application id.
+      - name: Assemble release APK (F-Droid flavor)
+        run: ./gradlew :app:assembleFdroidRelease $CI_GRADLE_ARG_PROPERTIES
+      - name: Upload APKs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: messenger-x-release
+          path: |
+            app/build/outputs/apk/fdroid/release/*-universal-release.apk
+            app/build/outputs/apk/fdroid/release/*-arm64-v8a-release.apk
+          if-no-files-found: error
