@@ -37,6 +37,9 @@ jobs:
           gradle-cache-read-only: 'false'
       # The F-Droid flavor uses UnifiedPush instead of Firebase. Firebase push cannot work with a custom application id.
       - name: Assemble release APK (F-Droid flavor)
+        env:
+          # Required for location sharing (static and live). Without it, the app hides the location option.
+          ELEMENT_ANDROID_MAPTILER_API_KEY: ${{ secrets.MAPTILER_KEY }}
         run: ./gradlew :app:assembleFdroidRelease $CI_GRADLE_ARG_PROPERTIES
       - name: Upload APKs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
